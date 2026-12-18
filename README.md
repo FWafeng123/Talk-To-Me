@@ -1,8 +1,36 @@
 # Talk To Me · Coco
 
+<p align="center">
+  <img src="docs/coco-hero.png" width="860" alt="Coco">
+</p>
+
+<p align="center">
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-3b6ea5">
+  <img alt="python" src="https://img.shields.io/badge/python-3.12-3776ab">
+  <img alt="voice" src="https://img.shields.io/badge/voice-Qwen%20realtime-7b5ea7">
+  <img alt="brain" src="https://img.shields.io/badge/brain-Ollama%20%7C%20OpenAI--compatible-2f7d5f">
+  <img alt="ui" src="https://img.shields.io/badge/ui-pywebview%20%2B%20vanilla%20JS-495057">
+</p>
+
+<p align="center"><sub>Windows 桌面 · 千问实时语音 · 可接本地大脑 · 按住就说</sub></p>
+
 一个本地运行的英语口语陪聊桌面应用。Coco 不是客服，也不是批改作业的老师——她/他会先对你的话做出反应，再顺着话题聊下去，允许犹豫、轻笑、自我修正，也会记得你们之前聊过什么。
 
 本次改版重点：**千问实时链路 + 可选本地大脑（Ollama）；设置界面重新梳理；拟人感优先；男版 Coco + 男声；可打包成 exe。**
+
+<p align="center">
+  <img src="docs/coco-main.png" width="620" alt="对话界面">
+  <img src="docs/coco-voice.png" width="300" alt="声音设置">
+</p>
+
+<p align="center"><sub>左：真实对话界面，底部按住说话，波形跟着音量走　·　右：声音与难度，A2 / B1 / C1</sub></p>
+
+**几处不太一样的地方**
+
+- **先反应，再回答。** 会笑、会犹豫、会自己改口，不会一上来就纠正你的语法。
+- **听和说是同一条链路。** Qwen 实时音频一口气完成听、想、说，延迟低；想换成本地 Ollama 也行，换个引擎不会换人。
+- **花了多少钱看得见。** 本轮 / 今日 / 累计，Thrifty · Balanced · Premium 三档，单价按官方列表价估算。
+- **她有记忆。** 每轮都带上下文，隔天回来还记得你上次卡在哪个话题上。
 
 ---
 
