@@ -1,0 +1,5 @@
+pywebview>=5.0
+pythonnet>=3.0
+pyaudio>=0.2.14
+websockets>=12.0
+dashscope>=1.20

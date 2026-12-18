@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# PyInstaller
+build/
+dist/
+
+# runtime data (kept in %LOCALAPPDATA%\TalkToMe)
+*.db
+*.log
+
+# local archive of old scratch work
+_archive/
+# scratch preview harness
+app_ui/_preview_*.html
+*.preview.html
