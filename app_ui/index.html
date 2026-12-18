@@ -929,7 +929,7 @@ async function openSettings(){
     <div class="kh"><div><b>${title}</b><small>${sub}</small></div>
       <div>${saved?`<button class="link" onclick="removeKey('${kind}')">remove</button>`:'<small style="color:var(--paper-3);font-size:11px">not set</small>'}</div>
     </div>
-    <input id="${kind==='deepseek'?'deepKeyField':'qwenKeyField'}" type="password" autocomplete="off"
+    <input id="qwenKeyField" type="password" autocomplete="off"
       placeholder="${saved?'Saved · leave blank to keep':'Paste key'}">
   </div>`;
 

@@ -2,10 +2,12 @@
 
 Two ways to hold a conversation:
 
-* deepseek  - Qwen listens (ASR) and speaks (TTS), DeepSeek does the thinking.
-              This is the default: the best personality, lowest text cost.
 * qwen      - Qwen-Audio realtime does listening + thinking + speaking in one
-              websocket.  Lower latency, slightly less control over wording.
+              websocket.  Lower latency, the default.
+* local     - Qwen listens (ASR) and speaks (TTS), while the thinking happens on
+              a local Ollama (free) or any OpenAI-shaped text model.  Best
+              personality and full control over wording, at the cost of a
+              second round trip.
 
 Both engines share the same persona, the same locked voice and the same
 human-paced delivery, so switching engines never changes who Coco is.
@@ -442,7 +444,7 @@ class Voice:
         self.audio_devices = {"input": "", "output": "", "kind": "speaker"}
         self.live_words = LiveWordScanner(memory, emit)
         self.on_voice = None
-        self.engine = (os.getenv("VOICE_ENGINE") or "deepseek").lower()
+        self.engine = (os.getenv("VOICE_ENGINE") or "qwen").lower()
         self.gender = (os.getenv("COCO_GENDER") or "female").lower()
         self.human = os.getenv("HUMAN_TONE", "1") != "0"
         self.pacing = os.getenv("NATURAL_PACING", "1") != "0"
@@ -494,7 +496,7 @@ class Voice:
         return self.run and generation == self.generation
 
     def _reload_config(self):
-        self.engine = (os.getenv("VOICE_ENGINE") or "deepseek").lower()
+        self.engine = (os.getenv("VOICE_ENGINE") or "qwen").lower()
         was = getattr(self, "gender", None)
         self.gender = (os.getenv("COCO_GENDER") or "female").lower()
         if was and was != self.gender:
@@ -523,11 +525,10 @@ class Voice:
             time.sleep(0.25)
         self._reload_config()
         dash = (os.getenv("DASHSCOPE_API_KEY") or "").strip()
-        deep = (os.getenv("DEEPSEEK_API_KEY") or "").strip()
         if not dash:
             return {"ok": False, "error": "DashScope key required · Qwen is %s's ears and voice" % self.persona_name}
-        if self.engine not in ("qwen", "local") and not deep:
-            return {"ok": False, "error": "No brain configured · add a key in Settings"}
+        if self.engine == "local" and not llm_client.provider():
+            return {"ok": False, "error": "No thinking model configured · check the Ollama endpoint"}
         try:
             info = self.audio.open()
         except Exception as ex:
@@ -1357,11 +1358,10 @@ class Voice:
         """
         self._reload_config()
         dash = (os.getenv("DASHSCOPE_API_KEY") or "").strip()
-        deep = (os.getenv("DEEPSEEK_API_KEY") or "").strip()
         if not dash:
             return {"ok": False, "error": "DashScope key required · Qwen is %s's voice" % self.persona_name}
-        if self.engine not in ("qwen", "local") and not deep:
-            return {"ok": False, "error": "No brain configured · add a key in Settings"}
+        if self.engine == "local" and not llm_client.provider():
+            return {"ok": False, "error": "No thinking model configured · check the Ollama endpoint"}
         try:
             info = self.audio.open_output()
         except Exception as ex:

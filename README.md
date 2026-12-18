@@ -1,39 +1,39 @@
-﻿# Talk To Me · Coco
+# Talk To Me · Coco
 
 一个本地运行的英语口语陪聊桌面应用。Coco 不是客服，也不是批改作业的老师——她/他会先对你的话做出反应，再顺着话题聊下去，允许犹豫、轻笑、自我修正，也会记得你们之前聊过什么。
 
-本次改版重点：**DeepSeek 负责思考，千问负责听和说；设置界面重新梳理；拟人感优先；男版 Coco + 男声；头像精简；可打包成 exe。**
+本次改版重点：**千问实时链路 + 可选本地大脑（Ollama）；设置界面重新梳理；拟人感优先；男版 Coco + 男声；可打包成 exe。**
 
 ---
 
-## 1. 先说明一件重要的事：DeepSeek 没有语音 API
+## 1. 两条链路，一个 Coco
 
-DeepSeek 官方目前只提供文本推理接口，没有公开的实时语音 / TTS / ASR 接口。所以“调用 DeepSeek 的语音模型”在工程上不能字面实现，本应用采用目前最稳的分工：
+“听和说”永远交给千问（DashScope），“想”有两种放法。
 
 ```
 你说话
   ↓
-千问 ASR（耳朵）  qwen3-asr-flash
+千问 ASR（耳朵）   qwen3-asr-flash
   ↓
-DeepSeek（大脑）  deepseek-chat / deepseek-reasoner
+文本模型（大脑）   本地 Ollama，或任意 OpenAI 兼容端点
   ↓
-千问 TTS（嘴）    qwen-audio-3.0-tts-flash
+千问 TTS（嘴）     cosyvoice-v3-flash
   ↓
 你听到 Coco
 ```
 
-界面上标为 **DeepSeek · brain + Qwen · ears & voice**，不是把 DeepSeek 伪装成语音模型。这样既有 DeepSeek 的对话质量，也有千问稳定、低延迟的英文听说能力。
+另一条更短：**Qwen one-pass**，千问音频实时模型一次完成“听 + 想 + 说”，只要一把 DashScope Key，延迟最低。
 
-如果你更在意响应速度、想少一个 Key，可以切到 **Qwen one-pass**：千问音频实时模型一次完成“听 + 想 + 说”，只需 DashScope Key。默认推荐仍是 DeepSeek + Qwen，因为聊天的“人味”主要来自 DeepSeek 的文本层。
+两条链路共用同一套 persona、同一个锁定音色、同一套拟人节奏，换引擎不会换人。
 
 ---
 
 ## 2. 两条语音链路
 
-| 引擎 | 工作方式 | 需要 Key | 适合 |
+| 引擎 | 工作方式 | 需要 | 适合 |
 |---|---|---|---|
-| **DeepSeek + Qwen**（推荐） | 本地 VAD → 千问 ASR → DeepSeek 流式 → 逐句千问 TTS | DeepSeek + DashScope | 最像人、话题延展好、英文自然 |
-| **Qwen one-pass** | 千问 Audio Realtime 一次完成 | DashScope | 延迟最低、配置最简单 |
+| **Qwen one-pass**（默认） | 千问 Audio Realtime 一次完成 | DashScope Key | 延迟最低、配置最简单 |
+| **Local brain** | 本地 VAD → 千问 ASR → 本地 Ollama / 兼容端点流式 → 逐句千问 TTS | DashScope Key + Ollama（免费） | 最像人、话题延展好、文本成本为零 |
 
 费用由“费用档”统一控制，两个引擎都生效：
 
@@ -43,7 +43,7 @@ DeepSeek（大脑）  deepseek-chat / deepseek-reasoner
 | **Balanced**（默认） | 300 | 12 | 3.0 Flash | 日常陪聊的平衡点 |
 | **Premium** | 460 | 18 | 3.1 Realtime Plus | 更长、更细，费用更高 |
 
-另外还有三层省钱机制：静音门控（没说话不请求）、短附和跳过（“嗯/ok”不触发完整回答）、历史轮数限制。正常每天聊 20–30 分钟，费用通常很低；具体以阿里云百炼和 DeepSeek 的实时计费为准。
+另外还有三层省钱机制：静音门控（没说话不请求）、短附和跳过（“嗯/ok”不触发完整回答）、历史轮数限制。正常每天聊 20–30 分钟，费用通常很低；具体以阿里云百炼的实时计费为准。
 
 ---
 
@@ -74,17 +74,17 @@ run_dev.bat
 打开右上角 **Settings**，只需要看四块：
 
 1. **Coco**：选 she / he；选一个小头像；填你的名字。
-2. **Voice**：选引擎。推荐 **DeepSeek + Qwen**；想低延迟选 **Qwen one-pass**。
-3. **Keys & cost**：填两把 Key，选费用档。
-   - **DeepSeek Key**：`platform.deepseek.com` → API keys
+2. **Voice**：选引擎。默认 **Qwen one-pass**；想更有人味、文本成本为零，选 **Local brain**。
+3. **Keys & cost**：填 DashScope Key，选费用档。
+   - **Ollama endpoint**（可选）：`http://127.0.0.1:11434`，留空则由千问兼任大脑
    - **DashScope Key**：阿里云百炼 `bailian.console.aliyun.com` → API Key
    - 已保存的 Key 不会回显；留空表示保留，点 `remove` 才会删除。
 4. **Advanced**（默认折叠）：模型、自然停顿、软打断、静音门控、跳过短附和。
 
-点底部 **Save** 才生效。之前是“点一下头像立刻保存”，现在改成一次性提交，避免设置页里一会 Qwen 一会 DeepSeek 的混乱。
+点底部 **Save** 才生效。之前是“点一下头像立刻保存”，现在改成一次性提交，避免设置页里来回切引擎导致的混乱。
 
-> 只填 DashScope Key 也能用：把引擎切到 Qwen one-pass 即可。  
-> 默认 DeepSeek 引擎要求两把 Key；缺 DeepSeek Key 时应用会提示并自动打开设置。
+> 只有一把 DashScope Key 也能用：保持在 Qwen one-pass 即可。  
+> 缺 DashScope Key 时应用会提示并自动打开设置；Local brain 还要一个能跑的 Ollama。
 
 ---
 
@@ -93,7 +93,7 @@ run_dev.bat
 不是只改一句 system prompt，而是四层一起：
 
 1. **人设层**：Coco 明确“不是助手/老师/客服”，先反应再回答；8–30 词；允许 `Hmm`、`Wait`、`Actually`、轻笑、自我修正；不宣告情绪、不总结、不列点；被打断不道歉，直接接住。
-2. **节奏层**：DeepSeek 流式输出按句切分；第一句前有 0.34–0.82 秒“思考停顿”；句间 0.10–0.20 秒呼吸；不是整段合成完才播。
+2. **节奏层**：文本模型流式输出按句切分；第一句前有 0.34–0.82 秒“思考停顿”；句间 0.10–0.20 秒呼吸；不是整段合成完才播。
 3. **打断层**：你开口时清空 TTS 队列、flush 音频、立即停播；被打断的半句会保留在上下文里，Coco 知道刚才说到哪。
 4. **口音层**：每个会话锁定一个音色，成功一次就写回设置，之后不再换。女声 `loongeva_v3.6`、男声 `loongjohn`，都是原生英文美音；不再出现“上一句英音、下一句中文口音”的跳变。云端全失败时才回落到 Windows SAPI 同性别音色，仍然不换性别。
 
@@ -163,15 +163,15 @@ dist\Talk_To_Me\Talk_To_Me.exe
 ```
 
 - Key 只存在本机 `settings.json`，不上传到任何第三方服务器。
-- 语音会发给你配置的千问/DeepSeek 接口，这是云端语音和云端大脑的必要条件。
+- 语音会发给你配置的千问接口，这是云端语音和云端大脑的必要条件。
 - 卸载/重置：关闭应用，删除 `%LOCALAPPDATA%\TalkToMe` 即可；源码和 exe 不受影响。
 
 ---
 
 ## 8. 常见问题
 
-**打开后提示 “Add a DeepSeek key — it does the thinking”**  
-默认引擎需要 DeepSeek Key。去设置第 3 块填入，或把引擎切到 Qwen one-pass。
+**打开后提示 “Add a DashScope key — Qwen listens and speaks”**  
+去设置里填入 DashScope Key；想用本地大脑，把引擎切到 Local brain 并填好 Ollama 地址。
 
 **有文字、没声音**  
 先点 Settings 里的 `Test the voice`。如果试听正常，检查麦克风/扬声器设备；如果试听也失败，检查 DashScope Key 是否开通了 `qwen-audio-3.0-tts-flash` 的权限。打包版还要确认 `_internal\dashscope` 存在（本 spec 已处理）。
@@ -199,7 +199,7 @@ dist\Talk_To_Me\Talk_To_Me.exe
 Talk_To_Me.adv/
   desktop_app.py        # pywebview 窗口 + Api 桥 + 设置
   voice_core.py         # 双引擎、VAD、ASR、TTS、拟人节奏、打断
-  llm_client.py         # DeepSeek / DashScope 统一文本客户端
+  llm_client.py         # OpenAI 兼容文本客户端（DashScope / Ollama）
   memory_store.py       # SQLite 记忆、生词、复习
   live_words.py         # 生词卡、释义、IPA
   app_ui/index.html     # 单文件界面（四分区设置）
@@ -223,7 +223,7 @@ Talk_To_Me.adv/
 
 未验证（需要你的真实麦克风和 Key 才能做）：
 
-- 完整麦克风链路“说话 → VAD → ASR → DeepSeek → TTS”的端到端延迟
+- 完整麦克风链路“说话 → VAD → ASR → 文本模型 → TTS”的端到端延迟
 - Qwen one-pass 的端到端对话
 
 这些不影响代码交付，但第一次使用时建议先用 `Test the voice`，再开一次短会话确认麦克风权限。
@@ -238,7 +238,7 @@ Talk_To_Me.adv/
 2. **窄屏断点**（`app_ui/index.html`）。1180 → 980 → 760 三档，依次收起生词栏、缩小左侧人物栏、单列显示，任何尺寸下 Talk 按钮都在视野内。
 3. **打字不再开麦**（`voice_core.py::_start_text_session`）。原先 `send_text` 直接调 `start()`，会打开麦克风并跑整套监听。现在打字只开扬声器；点 Talk 时 `start()` 会先收掉打字会话再开麦。
 4. **外观名与设置对齐**。界面里的 Cozy / Mentor 之前被 `LOOK_ALIASES` 折算成 Classic，选了等于没选；现在 `scholar` / `cozy` 是一等公民，旧值 `mentor` / `storybook` 仍可兼容。
-5. **补回丢失文件**：`llm_client.py`（按原 API 重写，含 `chat / chat_stream / json_chat / provider`，并把 `Deepseek api：sk-…` 这类粘贴残留清洗掉）、`assets/`、`requirements.txt`、`run_dev.bat`、`build_exe.bat`。
+5. **补回丢失文件**：`llm_client.py`（按原 API 重写，含 `chat / chat_stream / json_chat / provider`，并把 `api：sk-…` 这类粘贴残留清洗掉）、`assets/`、`requirements.txt`、`run_dev.bat`、`build_exe.bat`。
 6. **Coco 不再被裁切**：左栏改成「人像区 + 音频区」两段式，人像用 `object-fit: contain` 完整显示，不再被 280px 宽的面板切成半张脸。
 7. **新增科幻音频律动**（`#vizCanvas`）：Coco 说话时按 TTS 实际音量跳动，你说话时切到 `MIC · LIVE` 并跟随麦克风电平；空闲时是缓慢呼吸的波形。电平由 `voice_core._emit_level()` 以约 14Hz 推给界面，前端用 `requestAnimationFrame` 平滑。
 
@@ -276,7 +276,7 @@ Talk_To_Me.adv/
 - 连续三轮打字：均有回复、麦克风全程关闭
 - 播放语音模拟说话：能触发 Hearing you… 并走完 ASR→回复→TTS；她说话期间不再被自己的声音打断
 
-**默认引擎改为 DeepSeek + Qwen**（每段可控可测、能过滤中文）；Qwen one-pass 仍可在设置里切回，延迟更低但服务端 VAD 不可控、无法过滤串音。
+**默认引擎改为 Qwen one-pass**（每段可控可测、能过滤中文）；Qwen one-pass 仍可在设置里切回，延迟更低但服务端 VAD 不可控、无法过滤串音。
 ---
 
 ## 14. 2026-12-06 界面收尾：对话顺序、时钟、男版 Evening、文字动效、工程整理
@@ -295,7 +295,7 @@ Talk_To_Me.adv/
 
 **Qwen one-pass 完全没反应（真 bug，已修）**：`turn_detection` 用的 `smart_turn_v2` 在该端点上只发 `speech_started`、从不提交音频，所以永远没有转写、没有回复；同时旧代码在 `response.created` 里"未授权就 cancel"，等于把服务端回复掐掉；本地能量门（peak>170）还会把偏轻的说话整段丢掉。现在改为 `server_vad`（`silence_duration_ms=600`、`threshold=0.45`）+ pcm16 连续推流，回复由服务端自动创建，客户端不再 cancel、也不再补发 `response.create`（补发会导致一次说话回两遍）。假麦实测：转写 `Elon Musk built rockets and electric cars, and he bought Twitter.` → 一句回复 + 约 9s 音频。
 
-**音色可选**：设置抽屉 "Her voice" 一排胶囊，按引擎+性别给候选。DeepSeek 管道走 cosyvoice-v2（女 loongbella/longxiaochun/longwan/longhua，男 longcheng/longshu/longyue）；Qwen one-pass 走 realtime 音色（女 loongeva_v3.6/ava_v3.1/emily_v3.1，男 loongjohn/brian_v3.1/eric_v3.1）。原来 one-pass 默认的 longanqian/longanyang 是中文口音读英文，这正是"机械"的主要来源；现在默认换成英语母语感的音色。选择存进 `coco_voice`，改音色会静默重启语音，即时生效。
+**音色可选**：设置抽屉 "Her voice" 一排胶囊，按引擎+性别给候选。本地大脑管道走 cosyvoice-v2（女 loongbella/longxiaochun/longwan/longhua，男 longcheng/longshu/longyue）；Qwen one-pass 走 realtime 音色（女 loongeva_v3.6/ava_v3.1/emily_v3.1，男 loongjohn/brian_v3.1/eric_v3.1）。原来 one-pass 默认的 longanqian/longanyang 是中文口音读英文，这正是"机械"的主要来源；现在默认换成英语母语感的音色。选择存进 `coco_voice`，改音色会静默重启语音，即时生效。
 
 ## 16. 2026-12-06 20:20 文字缺字修复、底栏瘦身、难度分级
 
@@ -305,7 +305,7 @@ Talk_To_Me.adv/
 
 **难度分级 `coco_level`**：easy（A2，6-14 词短句、只常用词、禁用习语俚语、难词当场用大白话解释）/ steady（B1，默认：常用词为主，出现习语立刻用简单英语补一句解释，句子不超过 18 词）/ native（原生语速俚语）。底栏一枚胶囊点一下就切档，立即写盘；实时会话会静默重连让新指令生效。设置抽屉 Voice 段里也有 "Her English" 三档。
 
-**↺ simpler**：Coco 每条回复悬停出现 "↺ simpler"，走 `simplify_text`（DeepSeek，B1 重写、≤18 词、无习语），替换气泡文字并朗读一遍。
+**↺ simpler**：Coco 每条回复悬停出现 "↺ simpler"，走 `simplify_text`（文本模型，B1 重写、≤18 词、无习语），替换气泡文字并朗读一遍。
 
 ## 17. 2026-12-06 21:03 自问自答（回声）、灵敏度生效、断句加长、字幕乱序
 

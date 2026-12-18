@@ -121,7 +121,8 @@ COST_SETTINGS = {
 }
 
 os.environ.pop("DASHSCOPE_API_KEY", None)
-os.environ.pop("DEEPSEEK_API_KEY", None)
+for _name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+    os.environ.pop(_name, None)
 try:
     C = json.loads(S.read_text(encoding="utf-8"))
 except Exception:
@@ -137,7 +138,6 @@ C["voice_engine"] = C.get("voice_engine") if C.get("voice_engine") in ("qwen", "
 C["cost_mode"] = C.get("cost_mode") if C.get("cost_mode") in COST_SETTINGS else "balanced"
 if C.get("cost_mode") == "balanced" and C.get("conversation_model") == "quality":
     C["cost_mode"] = "quality"  # migrate the old setting
-C["deepseek_model"] = "deepseek-reasoner" if C.get("deepseek_model") == "deepseek-reasoner" else "deepseek-chat"
 
 SETTINGS_LOCK = threading.Lock()
 
@@ -157,34 +157,26 @@ def _bool(value, default=True):
 
 def apply_config():
     dash = (C.get("api_key") or "").strip()
-    deep = (C.get("deepseek_api_key") or "").strip()
     if dash:
         os.environ["DASHSCOPE_API_KEY"] = dash
     else:
         os.environ.pop("DASHSCOPE_API_KEY", None)
-    if deep:
-        os.environ["DEEPSEEK_API_KEY"] = deep
-    else:
-        os.environ.pop("DEEPSEEK_API_KEY", None)
-    # "local" is the two-stage pipeline: the thinking happens either on Ollama
-    # (free) or on DashScope, and Qwen only listens and speaks.  That stage is
-    # also the only one where the voice can be coloured sentence by sentence,
-    # because each line is synthesized separately.  "qwen" is the one-pass
-    # realtime session: cheaper per turn, but the delivery is the model's own.
-    if C.get("voice_engine") == "local":
+    # The thinking model is one OpenAI-shaped endpoint, pointed either at a local
+    # Ollama or left on DashScope.  "local" is the two-stage pipeline: thinking
+    # happens on Ollama (free) or DashScope, and Qwen only listens and speaks.
+    # That stage is also the only one where the voice can be coloured sentence by
+    # sentence, because each line is synthesized separately.  "qwen" is the
+    # one-pass realtime session: cheaper per turn, but the delivery is the
+    # model's own.
+    if C.get("voice_engine") == "local" and (C.get("local_url") or "").strip():
         local_url = (C.get("local_url") or "").strip()
-        if local_url:
-            os.environ["DEEPSEEK_BASE_URL"] = local_url.rstrip("/") + "/v1/chat/completions"
-            os.environ["DEEPSEEK_API_KEY"] = "ollama"      # Ollama does not check it
-            os.environ["DEEPSEEK_MODEL"] = (C.get("local_model") or "qwen2.5:7b-instruct").strip()
-            os.environ["LLM_PREFER"] = "deepseek"
-        else:
-            os.environ.pop("DEEPSEEK_BASE_URL", None)
-            os.environ["LLM_PREFER"] = "dashscope"
+        os.environ["LLM_BASE_URL"] = local_url.rstrip("/") + "/v1/chat/completions"
+        os.environ["LLM_API_KEY"] = "ollama"      # Ollama does not check it
+        os.environ["LLM_MODEL"] = (C.get("local_model") or "qwen2.5:7b-instruct").strip()
     else:
-        os.environ.pop("DEEPSEEK_BASE_URL", None)
-        os.environ.pop("DEEPSEEK_API_KEY", None)
-        os.environ["LLM_PREFER"] = "dashscope"
+        os.environ.pop("LLM_BASE_URL", None)
+        os.environ.pop("LLM_API_KEY", None)
+        os.environ.pop("LLM_MODEL", None)
 
     os.environ["VOICE_ENGINE"] = C.get("voice_engine", "qwen")
     os.environ["COCO_GENDER"] = C.get("companion", "female")
@@ -250,24 +242,21 @@ class Api:
         return {
             "ready": ready,
             "reason": reason,
-            "engine": C.get("voice_engine", "deepseek"),
+            "engine": C.get("voice_engine", "qwen"),
             "companion": C.get("companion", "female"),
             "cost": C.get("cost_mode", "balanced"),
             "label": self._model_label(),
             "has_dashscope": bool((C.get("api_key") or "").strip()),
-            "has_deepseek": bool((C.get("deepseek_api_key") or "").strip()),
         }
 
     def get_settings(self):
         return {
             "api_key_saved": bool((C.get("api_key") or "").strip()),
-            "deepseek_key_saved": bool((C.get("deepseek_api_key") or "").strip()),
             "appearance": C.get("appearance", "classic"),
             "companion": C.get("companion", "female"),
             "user_name": C.get("user_name", ""),
             "voice_engine": C.get("voice_engine", "qwen"),
             "cost_mode": C.get("cost_mode", "balanced"),
-            "deepseek_model": C.get("deepseek_model", "deepseek-chat"),
             "local_url": C.get("local_url", ""),
             "local_model": C.get("local_model", "qwen2.5:7b-instruct"),
             "human_tone": _bool(C.get("human_tone"), True),
@@ -289,7 +278,7 @@ class Api:
         old_gender = C.get("companion")
         old_appearance = C.get("appearance")
 
-        for key in ("api_key", "deepseek_api_key"):
+        for key in ("api_key",):
             value = str(patch.get(key) or "").strip()
             if value:
                 C[key] = value
@@ -309,8 +298,6 @@ class Api:
             C["local_url"] = str(patch.get("local_url") or "").strip()[:120]
         if "local_model" in patch:
             C["local_model"] = str(patch.get("local_model") or "").strip()[:60]
-        if "deepseek_model" in patch:
-            C["deepseek_model"] = "deepseek-reasoner" if patch.get("deepseek_model") == "deepseek-reasoner" else "deepseek-chat"
         for key in ("human_tone", "natural_pacing", "soft_interrupt", "silence_gating", "skip_backchannel"):
             if key in patch:
                 C[key] = _bool(patch.get(key), True)
@@ -357,10 +344,7 @@ class Api:
 
     def remove_api_key(self, kind="dashscope"):
         V.stop(quiet=True)
-        if kind == "deepseek":
-            C.pop("deepseek_api_key", None)
-        else:
-            C.pop("api_key", None)
+        C.pop("api_key", None)
         _save_file()
         apply_config()
         return {"ok": True}
