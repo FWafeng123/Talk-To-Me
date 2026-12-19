@@ -305,3 +305,15 @@ Talk_To_Me.adv/
 - 播放语音模拟说话：能触发 Hearing you… 并走完 ASR→回复→TTS；她说话期间不再被自己的声音打断
 
 **默认引擎改为 Qwen one-pass**（延迟最低、只吃一把 Key）；本地大脑（Ollama）仍可在设置里切回，能逐句控制语气和停顿，代价是多一次往返。
+
+
+---
+
+## 许可、免责与致谢
+
+- **代码**：MIT 许可，见 [LICENSE](LICENSE)。
+- **内置字体**：Nunito，SIL Open Font License 1.1，见 [assets/fonts/OFL.txt](assets/fonts/OFL.txt)。
+- **非官方项目**：与阿里云、通义千问（Qwen）、DashScope 没有隶属或背书关系，相关名称与商标归各自所有者。
+- **Coco 是 AI 生成的形象**，不是真人，也不指向任何可识别的具体个人。
+- **自备 Key**：仓库不含任何 API Key。请填自己的 DashScope Key，也不要把 Key 提交回仓库。
+- **仅供个人学习与实验**。若把它用于向公众提供服务，请自行确保符合所在地法律与平台条款（在中国大陆，涉及《生成式人工智能服务管理暂行办法》及深度合成相关规定）。
